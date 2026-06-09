@@ -134,12 +134,19 @@ def format_homepage_price(nilai) -> str:
 
 def format_daerah_price(val_str: str) -> str:
     """
-    Memformat string harga dari API daerah (GetGridDataDaerah) menjadi pemisah titik.
-    E.g. "14,600" -> "14.600"
+    Memformat string harga dari API daerah (GetGridDataDaerah) menjadi format "Rp. X.XXX" khas Indonesia.
+    Ini mencegah Excel melakukan auto-format dan memotong angka nol di belakang (e.g. 14.650 menjadi 14.65).
     """
     if val_str is None or val_str == "" or val_str == "-":
         return "-"
-    return val_str.replace(",", ".")
+    # Hapus koma ribuan dari API daerah untuk diformat ulang
+    clean_val = val_str.replace(",", "")
+    try:
+        val_int = int(clean_val)
+        formatted = f"{val_int:,}".replace(",", ".")
+        return f"Rp. {formatted}"
+    except ValueError:
+        return f"Rp. {val_str.replace(',', '.')}"
 
 async def scrape_bi_harga_pangan(params: ScrapeRequest) -> list[dict]:
     """
