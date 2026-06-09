@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scraper Harga Pangan — Bank Indonesia</title>
+    <style>
+        :root {
+            --primary-color: #0056b3;
+            --primary-hover: #004494;
+            --error-color: #dc3545;
+            --success-color: #28a745;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #dddddd;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: #666;
+            margin-top: 0;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        select, input[type="date"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+            background-color: #fff;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:disabled {
+            background-color: #999;
+            cursor: not-allowed;
+        }
+
+        #status-area {
+            margin-top: 20px;
+        }
+
+        .loading-indicator {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(0,0,0,0.1);
+            border-left-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hint {
+            font-size: 13px;
+            color: #777;
+        }
+
+        .success-box {
+            background-color: #e8f5e9;
+            border-left: 5px solid var(--success-color);
+            padding: 15px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .error-box {
+            background-color: #ffebee;
+            border-left: 5px solid var(--error-color);
+            padding: 15px;
+            border-radius: 4px;
+        }
+
+        .info-box {
+            background-color: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 15px;
+            border-radius: 4px;
+            color: #856404;
+        }
+
+        .btn-download {
+            background-color: var(--success-color);
+            margin-top: 10px;
+        }
+        
+        .btn-download:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Scraper Harga Pangan — Bank Indonesia</h1>
+        <p>Sumber data: bi.go.id/hargapangan</p>
+    </div>
+
+    <div class="card">
+        <div class="form-group">
+            <label for="komoditas">Komoditas</label>
+            <select id="komoditas">
+                <option value="Beras">Beras</option>
+                <option value="Bawang Merah">Bawang Merah</option>
+                <option value="Bawang Putih">Bawang Putih</option>
+                <option value="Cabai Merah Keriting">Cabai Merah Keriting</option>
+                <option value="Cabai Merah Besar">Cabai Merah Besar</option>
+                <option value="Cabai Rawit Merah">Cabai Rawit Merah</option>
+                <option value="Daging Sapi">Daging Sapi</option>
+                <option value="Daging Ayam Ras">Daging Ayam Ras</option>
+                <option value="Telur Ayam Ras">Telur Ayam Ras</option>
+                <option value="Gula Pasir">Gula Pasir</option>
+                <option value="Minyak Goreng">Minyak Goreng</option>
+                <option value="Tepung Terigu">Tepung Terigu</option>
+                <option value="Ikan Bandeng">Ikan Bandeng</option>
+                <option value="Ikan Kembung">Ikan Kembung</option>
+                <option value="Ikan Tongkol/Tuna/Cakalang">Ikan Tongkol/Tuna/Cakalang</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="jenis_pasar">Jenis Pasar</label>
+            <select id="jenis_pasar">
+                <option value="Pasar Tradisional">Pasar Tradisional</option>
+                <option value="Pasar Modern">Pasar Modern</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="provinsi">Provinsi</label>
+            <select id="provinsi">
+                <option value="Semua Provinsi">Semua Provinsi</option>
+                <!-- Options populated by JS -->
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="kabupaten_kota">Kabupaten/Kota</label>
+            <select id="kabupaten_kota" disabled>
+                <option value="Semua Kabupaten/Kota">Semua Kabupaten/Kota</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="periode">Periode Perbandingan</label>
+            <select id="periode">
+                <option value="Day to Day (DTD)">Day to Day (DTD)</option>
+                <option value="Week to Week (WTW)">Week to Week (WTW)</option>
+                <option value="Month to Month (MTM)">Month to Month (MTM)</option>
+                <option value="Year on Year (YoY)">Year on Year (YoY)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="jenis_info">Jenis Informasi Harga</label>
+            <select id="jenis_info">
+                <option value="Harga">Harga</option>
+                <option value="Perubahan Harga">Perubahan Harga</option>
+                <option value="Persentase Perubahan">Persentase Perubahan</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="tanggal">Tanggal</label>
+            <input type="date" id="tanggal">
+        </div>
+
+        <button id="submit-btn">Mulai Scraping</button>
+
+        <div id="status-area"></div>
+    </div>
+</div>
+
+<script src="kabupaten_data.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const provinsiDropdown = document.getElementById('provinsi');
+        const kabupatenDropdown = document.getElementById('kabupaten_kota');
+        const tanggalInput = document.getElementById('tanggal');
+        const submitBtn = document.getElementById('submit-btn');
+
+        // Set default date to today in local time zone
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const today = `${year}-${month}-${day}`;
+        tanggalInput.value = today;
+
+        // Populate provinces
+        const provinces = Object.keys(KABUPATEN_DATA);
+        provinces.forEach(prov => {
+            const option = document.createElement('option');
+            option.value = prov;
+            option.textContent = prov;
+            provinsiDropdown.appendChild(option);
+        });
+
+        // Dynamic kabupaten dropdown
+        provinsiDropdown.addEventListener('change', function() {
+            const selectedProvinsi = this.value;
+            kabupatenDropdown.innerHTML = '<option value="Semua Kabupaten/Kota">Semua Kabupaten/Kota</option>';
+            
+            if (selectedProvinsi === 'Semua Provinsi') {
+                kabupatenDropdown.disabled = true;
+            } else {
+                kabupatenDropdown.disabled = false;
+                const kabupatenList = KABUPATEN_DATA[selectedProvinsi] || [];
+                kabupatenList.forEach(kab => {
+                    const option = document.createElement('option');
+                    option.value = kab;
+                    option.textContent = kab;
+                    kabupatenDropdown.appendChild(option);
+                });
+            }
+        });
+
+        // Form submission
+        submitBtn.addEventListener('click', async function() {
+            const payload = {
+                komoditas: document.getElementById('komoditas').value,
+                jenis_pasar: document.getElementById('jenis_pasar').value,
+                provinsi: document.getElementById('provinsi').value,
+                kabupaten_kota: document.getElementById('kabupaten_kota').value,
+                kabupaten_kota_index: kabupatenDropdown.selectedIndex,
+                periode: document.getElementById('periode').value,
+                jenis_info: document.getElementById('jenis_info').value,
+                tanggal: document.getElementById('tanggal').value,
+            };
+
+            setUIState('loading');
+
+            try {
+                const response = await fetch('/api/scrape', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Terjadi kesalahan pada server.');
+                }
+
+                // Check if response is JSON (like EmptyDataException returning 200) or CSV
+                const contentType = response.headers.get("content-type");
+                if (contentType && contentType.includes("application/json")) {
+                    const data = await response.json();
+                    if (data.error_code === "EMPTY_DATA") {
+                        // Custom handling for empty data
+                        setUIState('empty', { message: data.detail });
+                        return;
+                    }
+                    throw new Error(data.detail || 'Terjadi kesalahan pada server.');
+                }
+
+                const csvText = await response.text();
+                // Filter empty lines and lines starting with '#'
+                const lines = csvText.split('\n');
+                const dataLines = lines.filter(line => {
+                    const trimmed = line.trim();
+                    return trimmed !== '' && !trimmed.startsWith('#');
+                });
+                const rowCount = dataLines.length > 0 ? dataLines.length - 1 : 0;
+
+                setUIState('success', { csvText, rowCount, payload });
+
+            } catch (error) {
+                setUIState('error', { message: error.message });
+            }
+        });
+    });
+
+    function downloadCSV(csvText, filename) {
+        const bom = '\uFEFF';
+        const blob = new Blob([bom + csvText], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', filename);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
+    function setUIState(state, data = {}) {
+        const submitBtn = document.getElementById('submit-btn');
+        const statusArea = document.getElementById('status-area');
+
+        statusArea.innerHTML = '';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Mulai Scraping';
+
+        switch (state) {
+            case 'loading':
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Sedang Memproses...';
+                statusArea.innerHTML = `
+                    <div class="loading-indicator">
+                        <span class="spinner"></span>
+                        <p>Sedang mengambil data dari portal BI, harap tunggu...</p>
+                        <p class="hint">Proses ini mungkin memerlukan waktu 2-10 detik.</p>
+                    </div>`;
+                break;
+
+            case 'success':
+                statusArea.innerHTML = `
+                    <div class="success-box">
+                        <p>✅ Scraping berhasil! <strong>${data.rowCount} baris data</strong> berhasil diekstrak.</p>
+                        <button id="download-btn" class="btn-download">⬇ Download CSV</button>
+                    </div>`;
+                document.getElementById('download-btn').addEventListener('click', () => {
+                    const filename = `hargapangan_${data.payload.komoditas}_${data.payload.tanggal}.csv`;
+                    downloadCSV(data.csvText, filename);
+                });
+                break;
+
+            case 'empty':
+                statusArea.innerHTML = `
+                    <div class="info-box">
+                        <p>⚠️ Tidak Ada Data</p>
+                        <p>${data.message}</p>
+                        <p class="hint">Silakan ubah parameter filter atau pilih tanggal yang berbeda.</p>
+                    </div>`;
+                break;
+
+            case 'error':
+                statusArea.innerHTML = `
+                    <div class="error-box">
+                        <p>❌ Scraping Gagal</p>
+                        <p>${data.message}</p>
+                        <p class="hint">Silakan periksa koneksi internet dan coba kembali, atau hubungi administrator.</p>
+                    </div>`;
+                break;
+        }
+    }
+</script>
+</body>
+</html>

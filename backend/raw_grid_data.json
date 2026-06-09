@@ -1,0 +1,46 @@
+{
+    "data": [
+        {
+            "no": "I",
+            "name": "Beras",
+            "level": 1,
+            "09/06/2026": "16,050"
+        },
+        {
+            "no": 1,
+            "name": "Beras Kualitas Bawah I",
+            "level": 2,
+            "09/06/2026": "14,600"
+        },
+        {
+            "no": 2,
+            "name": "Beras Kualitas Bawah II",
+            "level": 2,
+            "09/06/2026": "14,450"
+        },
+        {
+            "no": 3,
+            "name": "Beras Kualitas Medium I",
+            "level": 2,
+            "09/06/2026": "16,200"
+        },
+        {
+            "no": 4,
+            "name": "Beras Kualitas Medium II",
+            "level": 2,
+            "09/06/2026": "16,050"
+        },
+        {
+            "no": 5,
+            "name": "Beras Kualitas Super I",
+            "level": 2,
+            "09/06/2026": "17,500"
+        },
+        {
+            "no": 6,
+            "name": "Beras Kualitas Super II",
+            "level": 2,
+            "09/06/2026": "16,950"
+        }
+    ]
+}

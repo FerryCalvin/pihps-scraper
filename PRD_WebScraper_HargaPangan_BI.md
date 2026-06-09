@@ -652,13 +652,30 @@ def convert_to_csv(data: list[dict], params: ScrapeRequest) -> str:
 ### 5.5 FastAPI Endpoint — Implementasi Lengkap
 
 ```python
+import os
+import sys
+import asyncio
+from pathlib import Path
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import PlainTextResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-import asyncio
 
-app = FastAPI(title="BI Harga Pangan Scraper")
+# Fix untuk Playwright di Windows (NotImplementedError: asyncio.create_subprocess_exec)
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
+
+# Inisialisasi Semaphore untuk membatasi browser konkuren
+scraping_semaphore = None
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global scraping_semaphore
+    scraping_semaphore = asyncio.Semaphore(3)  # Maksimal 3 instance
+    yield
+
+app = FastAPI(title="BI Harga Pangan Scraper", lifespan=lifespan)
 
 # CORS — izinkan request dari origin frontend yang sama
 app.add_middleware(
@@ -668,8 +685,12 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 
+# Resolusi path absolut untuk folder frontend (mencegah error RuntimeError: Directory 'frontend' does not exist)
+BASE_DIR = Path(__file__).resolve().parent.parent
+frontend_path = BASE_DIR / "frontend"
+
 # Sajikan file frontend statis
-app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
+app.mount("/", StaticFiles(directory=str(frontend_path), html=True), name="frontend")
 
 @app.post("/api/scrape")
 async def scrape_endpoint(request: ScrapeRequest):
@@ -755,14 +776,12 @@ FASTAPI_REQUEST_TIMEOUT=120000       # ms — total timeout request ke API
 ### 6.3 Concurrency & Resource Management
 
 - Setiap request API menginisialisasi **satu instance browser Playwright** dan menutupnya setelah selesai (menggunakan `finally` block).
-- Untuk menghindari kelebihan beban server, terapkan **semaphore** untuk membatasi jumlah browser yang berjalan bersamaan:
+- Untuk menghindari kelebihan beban server, terapkan **semaphore** untuk membatasi jumlah browser yang berjalan bersamaan. Perhatikan bahwa di FastAPI terbaru, inisialisasi semaphore harus dilakukan di dalam `lifespan` event (lihat seksi 5.5) agar terikat pada event loop yang benar:
 
 ```python
-# Batasi maksimal 3 instance browser berjalan bersamaan
-SCRAPING_SEMAPHORE = asyncio.Semaphore(3)
-
 async def scrape_with_limit(params):
-    async with SCRAPING_SEMAPHORE:
+    # scraping_semaphore diinisialisasi pada fungsi lifespan FastAPI
+    async with scraping_semaphore:
         return await scrape_bi_harga_pangan(params)
 ```
 
@@ -1018,10 +1037,10 @@ docker-compose up --build
 open http://localhost:8000
 
 # Alternatif — Menjalankan tanpa Docker (development)
-cd backend
-pip install -r requirements.txt
+# Pastikan Anda berada di root direktori proyek (bi-harga-scraper)
+pip install -r backend/requirements.txt
 playwright install chromium
-uvicorn main:app --reload --port 8000
+uvicorn backend.main:app --reload --port 8000
 ```
 
 ---
